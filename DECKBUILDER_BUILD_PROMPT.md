@@ -190,3 +190,51 @@ placeholder cards. `/sim` has statistics helpers but no runner — that is M2. N
 image assets.
 
 **Open decision:** the theme and setting are unchosen, so nothing is named yet.
+
+## Theme chosen — Arrears
+
+Option B. You are an auditor in a purgatorial civil service, collecting on debts
+the dead still owe. Chosen because it is the one setting where shipping with no
+art reads as a deliberate look rather than something unfinished — a game that
+looks like paperwork is *supposed* to be typography on a flat field — and
+because compounding *Interest* gives the scaling mechanic for free.
+
+`THEME.md` is the naming authority: Standing is hit points, Hours is energy,
+Stay is block, Fees is gold, Precedent is a relic, and the piles are Docket,
+Filed and Expunged. Legibility wins every tie; if a name makes a player ask what
+it does, the name is wrong.
+
+## M1 — combat core, no UI (complete, awaiting gate sign-off)
+
+**259 tests pass, 0 fail, 0 skipped.** The gate asked for 60 or more including
+three full scripted fights; there are four, each playing a complete case to a
+decision with every number worked out by hand in a comment.
+
+**Built:** `applyIntent(state, intent, db) => state` as the only mutation path;
+the effect resolution queue with its interception point; turn structure; the
+four piles with reshuffle; five status effects; seeded enemy intent selection
+with a repeat cap; and a live-computed telegraph. Content is 10 cards, 3
+enemies, 5 encounters and 1 character, using 6 of the 25 keyword slots.
+
+**Decisions worth recording:**
+
+- The damage formula order — base, +Authority, Discredited, Liable, flooring
+  between the multipliers — is load-bearing, and the tests assert it rather than
+  assuming it.
+- Multi-hit attacks emit one effect per hit, so Stay is consumed a hit at a time
+  and each hit is intercepted separately.
+- `applyIntent` clones its input once and mutates the clone. Nested spreads over
+  a state this shape would be unreadable and easy to get subtly wrong. The
+  function is pure from the outside, and three tests assert that — the input is
+  untouched, no objects are shared with the output, and an earlier state is
+  still playable. That is a stronger guarantee than `readonly`, which is erased
+  at runtime.
+- `startCombat` carries the deck and character id explicitly, because the deck
+  evolves across a run in M4.
+
+**One bug found and fixed:** a dead enemy kept its stale intent, so state
+claimed a corpse was still telegraphing. Caught by scripted fight 4.
+
+**M1 has no combat UI, by design.** The phone screen is a developer readout of
+the engine — content counts, an opening telegraph, and the log of a complete
+headless fight. M3 replaces it.
