@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Deckbuilder",
+    "slug": "deckbuilder",
+    "scheme": "deckbuilder",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0E0E14",
+    "plugins": ["expo-router"],
+    "extra": {
+      "router": {
+        "//": "Routes live in app/routes so that app/ui and app/services are not treated as routes. expo-router matches every .ts/.tsx file under its root.",
+        "root": "./app/routes"
+      }
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.deckbuilder.app"
+    },
+    "android": {
+      "package": "com.deckbuilder.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0E0E14",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

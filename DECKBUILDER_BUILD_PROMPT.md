@@ -137,3 +137,56 @@ Every enemy telegraphs its next action before I act. A turn takes a few seconds 
 Small commits, Conventional Commits format. Every gate is a tagged commit. Keep `PROGRESS.md` current. If a test starts failing and you cannot fix it in one attempt, leave it failing, mark it, and tell me — do not delete it or comment it out.
 
 Start with M0 now.
+
+---
+
+# Build log
+
+Appended as the build proceeds. The brief above is the spec and is not edited;
+this section records what was actually built, the versions it was built on, and
+the decisions that resolved ambiguities in the spec. `PROGRESS.md` carries the
+live handoff state — this is the durable record.
+
+## M0 — foundation (complete, awaiting gate verification)
+
+**Stack as built.** Expo SDK 57, React Native 0.86, React 19.2.3, TypeScript 6.0
+in strict mode, expo-router 57, Zustand 5, Reanimated 4.5 (with
+react-native-worklets 0.10), gesture-handler 2.32, expo-sqlite 57, Vitest 3,
+ESLint 9 flat config with typescript-eslint 8. Zod 4 was added for content
+schemas. Everything runs in Expo Go; no custom dev build is required, as the
+brief requires through M6.
+
+**Two amendments to the spec**, both forced by the toolchain rather than chosen:
+
+1. **Routes live in `app/routes`, not `app/`.** The spec assigns `/app` to the
+   React Native UI. expo-router turns *every* `.ts`/`.tsx` file beneath its root
+   into a route, with no underscore or private-directory escape, so
+   `app/ui/theme.ts` and `app/services/entitlements.ts` would have been
+   published as screens. Resolved with `expo.extra.router.root: "./app/routes"`
+   in `app.json`, a first-class supported config. The four-directory
+   architecture is unchanged; only the router's view of `/app` narrows.
+
+2. **No TypeScript path aliases.** `@core/*` and friends were set up and then
+   removed. TypeScript 6 deprecates `baseUrl`, and aliases would need to stay in
+   sync across Metro, Vitest, tsx, and tsc. Cross-directory imports are relative.
+
+**How the rules in the spec are enforced.** The purity rule and the ban on
+`Math.random` are checked twice: by ESLint `no-restricted-imports` /
+`no-restricted-properties`, and again by `tests/architecture.test.ts`, which
+scans source directly so the guard survives an `eslint-disable` or a skipped
+lint run. `/core` additionally may not read the clock. Both layers were
+confirmed to fail against a deliberately planted violation rather than assumed
+to work. A further test asserts `/core` never mentions entitlements, purchases,
+or RevenueCat.
+
+**Deviation from the spec's ban on `Math.random`:** none. `core/rng.ts`
+implements mulberry32 as specified. Its state is a single uint32 held in game
+state, so saves are plain JSON. `nextInt` uses rejection sampling rather than a
+modulo, because modulo bias would make low card-reward slots measurably more
+likely than high ones over a run.
+
+**Scope held.** Keyword vocabulary is 5 of the 25 cap. Content is two
+placeholder cards. `/sim` has statistics helpers but no runner — that is M2. No
+image assets.
+
+**Open decision:** the theme and setting are unchosen, so nothing is named yet.

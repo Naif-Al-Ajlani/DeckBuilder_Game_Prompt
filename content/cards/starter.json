@@ -1,0 +1,32 @@
+{
+  "cards": [
+    {
+      "id": "strike",
+      "name": "Strike",
+      "type": "attack",
+      "rarity": "starter",
+      "cost": 1,
+      "targeting": "enemy",
+      "effects": [{ "kind": "damage", "amount": 6 }],
+      "text": "Deal 6 damage.",
+      "upgrade": {
+        "effects": [{ "kind": "damage", "amount": 9 }],
+        "text": "Deal 9 damage."
+      }
+    },
+    {
+      "id": "defend",
+      "name": "Defend",
+      "type": "skill",
+      "rarity": "starter",
+      "cost": 1,
+      "targeting": "none",
+      "effects": [{ "kind": "block", "amount": 5 }],
+      "text": "Gain 5 Block.",
+      "upgrade": {
+        "effects": [{ "kind": "block", "amount": 8 }],
+        "text": "Gain 8 Block."
+      }
+    }
+  ]
+}
