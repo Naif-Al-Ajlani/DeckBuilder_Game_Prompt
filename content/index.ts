@@ -11,13 +11,24 @@
  */
 
 import { buildContentDatabase, type ContentSource } from '../core/content/database';
-import starterCards from './cards/starter.json';
+import auditorCards from './cards/auditor.json';
+import intakeHallEnemies from './enemies/intake-hall.json';
+import act1Encounters from './encounters/act1.json';
+import auditorCharacter from './characters/auditor.json';
 
 const sources: readonly ContentSource[] = [
-  { path: 'content/cards/starter.json', data: starterCards },
+  { path: 'content/cards/auditor.json', data: auditorCards },
+  { path: 'content/enemies/intake-hall.json', data: intakeHallEnemies },
+  { path: 'content/encounters/act1.json', data: act1Encounters },
+  { path: 'content/characters/auditor.json', data: auditorCharacter },
 ];
 
 export const CONTENT = buildContentDatabase(sources);
 
-export { requireCard } from '../core/content/database';
+export {
+  requireCard,
+  requireCharacter,
+  requireEncounter,
+  requireEnemy,
+} from '../core/content/database';
 export type { ContentDatabase } from '../core/content/database';

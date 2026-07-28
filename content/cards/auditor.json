@@ -1,0 +1,156 @@
+{
+  "cards": [
+    {
+      "id": "levy",
+      "name": "Levy",
+      "type": "attack",
+      "rarity": "starter",
+      "cost": 1,
+      "targeting": "enemy",
+      "effects": [{ "kind": "damage", "amount": 6 }],
+      "text": "Deal 6 damage.",
+      "upgrade": {
+        "effects": [{ "kind": "damage", "amount": 9 }],
+        "text": "Deal 9 damage."
+      }
+    },
+    {
+      "id": "continuance",
+      "name": "Continuance",
+      "type": "skill",
+      "rarity": "starter",
+      "cost": 1,
+      "targeting": "none",
+      "effects": [{ "kind": "block", "amount": 5 }],
+      "text": "Gain 5 Stay.",
+      "upgrade": {
+        "effects": [{ "kind": "block", "amount": 8 }],
+        "text": "Gain 8 Stay."
+      }
+    },
+    {
+      "id": "notice-of-default",
+      "name": "Notice of Default",
+      "type": "skill",
+      "rarity": "common",
+      "cost": 1,
+      "targeting": "enemy",
+      "effects": [{ "kind": "applyStatus", "status": "liable", "amount": 2 }],
+      "text": "Apply 2 Liable.",
+      "upgrade": {
+        "effects": [{ "kind": "applyStatus", "status": "liable", "amount": 3 }],
+        "text": "Apply 3 Liable."
+      }
+    },
+    {
+      "id": "discredit",
+      "name": "Discredit",
+      "type": "skill",
+      "rarity": "common",
+      "cost": 1,
+      "targeting": "enemy",
+      "effects": [{ "kind": "applyStatus", "status": "discredited", "amount": 2 }],
+      "text": "Apply 2 Discredited.",
+      "upgrade": {
+        "effects": [{ "kind": "applyStatus", "status": "discredited", "amount": 3 }],
+        "text": "Apply 3 Discredited."
+      }
+    },
+    {
+      "id": "accrue",
+      "name": "Accrue",
+      "type": "skill",
+      "rarity": "common",
+      "cost": 1,
+      "targeting": "enemy",
+      "effects": [{ "kind": "applyStatus", "status": "interest", "amount": 3 }],
+      "text": "Apply 3 Interest.",
+      "upgrade": {
+        "effects": [{ "kind": "applyStatus", "status": "interest", "amount": 5 }],
+        "text": "Apply 5 Interest."
+      }
+    },
+    {
+      "id": "writ-of-seizure",
+      "name": "Writ of Seizure",
+      "type": "attack",
+      "rarity": "common",
+      "cost": 2,
+      "targeting": "enemy",
+      "effects": [{ "kind": "damage", "amount": 14 }],
+      "text": "Deal 14 damage.",
+      "upgrade": {
+        "effects": [{ "kind": "damage", "amount": 18 }],
+        "text": "Deal 18 damage."
+      }
+    },
+    {
+      "id": "distraint",
+      "name": "Distraint",
+      "type": "attack",
+      "rarity": "common",
+      "cost": 1,
+      "targeting": "enemy",
+      "effects": [{ "kind": "damage", "amount": 4, "times": 2 }],
+      "text": "Deal 4 damage twice.",
+      "upgrade": {
+        "effects": [{ "kind": "damage", "amount": 4, "times": 3 }],
+        "text": "Deal 4 damage three times."
+      }
+    },
+    {
+      "id": "expedite",
+      "name": "Expedite",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 0,
+      "targeting": "none",
+      "effects": [
+        { "kind": "gainEnergy", "amount": 1 },
+        { "kind": "draw", "amount": 1 }
+      ],
+      "text": "Gain 1 Hour. Draw 1 card.",
+      "upgrade": {
+        "effects": [
+          { "kind": "gainEnergy", "amount": 1 },
+          { "kind": "draw", "amount": 2 }
+        ],
+        "text": "Gain 1 Hour. Draw 2 cards."
+      }
+    },
+    {
+      "id": "standing-order",
+      "name": "Standing Order",
+      "type": "power",
+      "rarity": "uncommon",
+      "cost": 1,
+      "targeting": "none",
+      "effects": [{ "kind": "applyStatus", "status": "authority", "amount": 2, "target": "self" }],
+      "text": "Gain 2 Authority.",
+      "upgrade": {
+        "effects": [{ "kind": "applyStatus", "status": "authority", "amount": 3, "target": "self" }],
+        "text": "Gain 3 Authority."
+      }
+    },
+    {
+      "id": "overreach",
+      "name": "Overreach",
+      "type": "attack",
+      "rarity": "uncommon",
+      "cost": 0,
+      "targeting": "enemy",
+      "effects": [
+        { "kind": "damage", "amount": 8 },
+        { "kind": "loseHp", "amount": 3, "target": "self" }
+      ],
+      "text": "Deal 8 damage. Lose 3 Standing.",
+      "upgrade": {
+        "effects": [
+          { "kind": "damage", "amount": 11 },
+          { "kind": "loseHp", "amount": 3, "target": "self" }
+        ],
+        "text": "Deal 11 damage. Lose 3 Standing."
+      }
+    }
+  ]
+}
