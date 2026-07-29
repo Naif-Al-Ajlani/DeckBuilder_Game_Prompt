@@ -73,8 +73,26 @@ export class EffectLoopError extends Error {
   }
 }
 
+/**
+ * The log is what the UI animates from and what tests read, but it is also part
+ * of game state, which means it is deep-cloned on every single intent. Left
+ * unbounded, a long fight makes every subsequent intent more expensive and a
+ * 10,000-run simulation quadratic.
+ *
+ * Only the tail matters — nothing replays from the log, since a replay is the
+ * seed plus the intents.
+ */
+export const LOG_LIMIT = 400;
+
+export function pushLog(combat: Draft<CombatState>, entry: LogEntry): void {
+  combat.log.push(entry);
+  if (combat.log.length > LOG_LIMIT) {
+    combat.log.splice(0, combat.log.length - LOG_LIMIT);
+  }
+}
+
 function log(ctx: ResolutionContext, entry: Omit<LogEntry, 'turn'>): void {
-  ctx.combat.log.push({ turn: ctx.combat.turn, ...entry });
+  pushLog(ctx.combat, { turn: ctx.combat.turn, ...entry });
 }
 
 export function findCombatant(

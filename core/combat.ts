@@ -21,6 +21,7 @@ import { chooseAction, requireAction } from './enemyAi';
 import {
   drawCards,
   findCombatant,
+  pushLog,
   isDecided,
   livingEnemies,
   resolveEffects,
@@ -181,6 +182,7 @@ export function createCombat(
   characterId: string,
   rng: RngState,
   uids: UidSource,
+  startingHp?: number,
 ): { combat: Draft<CombatState>; rng: RngState } {
   const encounter = requireEncounter(db, encounterId);
   const character = requireCharacter(db, characterId);
@@ -225,7 +227,10 @@ export function createCombat(
     player: {
       id: PLAYER_ID,
       name: character.name,
-      hp: character.maxHp,
+      hp:
+        startingHp === undefined
+          ? character.maxHp
+          : Math.max(1, Math.min(startingHp, character.maxHp)),
       maxHp: character.maxHp,
       block: 0,
       statuses: {},
@@ -279,7 +284,7 @@ export function beginPlayerTurn(ctx: ResolutionContext, db: ContentDatabase): vo
 
   combat.phase = 'player';
   combat.player.block = 0;
-  combat.log.push({
+  pushLog(combat, {
     turn: combat.turn,
     kind: 'turnStart',
     text: `Turn ${combat.turn}.`,
@@ -343,7 +348,7 @@ export function playCard(
 
   combat.energy -= face.cost;
   combat.hand.splice(handIndex, 1);
-  combat.log.push({
+  pushLog(combat, {
     turn: combat.turn,
     kind: 'cardPlayed',
     actor: PLAYER_ID,
@@ -372,7 +377,7 @@ export function endPlayerTurn(ctx: ResolutionContext, db: ContentDatabase): void
   while (combat.hand.length > 0) {
     combat.filed.push(combat.hand.shift() as Draft<CardInstance>);
   }
-  combat.log.push({ turn: combat.turn, kind: 'turnEnd', actor: PLAYER_ID, text: 'Turn ended.' });
+  pushLog(combat, { turn: combat.turn, kind: 'turnEnd', actor: PLAYER_ID, text: 'Turn ended.' });
 
   tickEndOfTurn(ctx, PLAYER_ID);
   if (isDecided(combat)) return;
@@ -401,7 +406,7 @@ function runEnemyTurn(ctx: ResolutionContext, db: ContentDatabase): void {
       const enemy = requireEnemy(db, enemyState.enemyId);
       const action = requireAction(enemy, actionId);
 
-      combat.log.push({
+      pushLog(combat, {
         turn: combat.turn,
         kind: 'enemyAction',
         actor: enemyState.id,

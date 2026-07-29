@@ -42,6 +42,7 @@ export function applyIntent(state: GameState, intent: Intent, db: ContentDatabas
         intent.characterId,
         draft.rng,
         uids,
+        intent.startingHp,
       );
       draft.combat = created.combat;
       draft.rng = created.rng;

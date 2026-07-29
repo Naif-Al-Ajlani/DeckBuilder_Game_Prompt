@@ -84,7 +84,8 @@ export interface CombatState {
  * A record of what happened, in order.
  *
  * The UI animates from this rather than diffing two states, and tests assert
- * against it. It is capped so a long fight cannot grow state without bound.
+ * against it. Capped at LOG_LIMIT (see core/effects.ts): it is deep-cloned on
+ * every intent, so an unbounded log makes a long fight quadratic.
  */
 export interface LogEntry {
   readonly turn: number;
@@ -137,6 +138,11 @@ export type Intent =
       readonly characterId: string;
       /** The deck as it stands right now. It evolves across a run, so it is passed in. */
       readonly deck: readonly string[];
+      /**
+       * Standing to start on. Omit for full. Standing carries between cases in a
+       * run, so the fight engine must not assume every case starts at full.
+       */
+      readonly startingHp?: number;
     }
   | { readonly type: 'playCard'; readonly uid: string; readonly targetId?: CombatantId }
   | { readonly type: 'endTurn' };
