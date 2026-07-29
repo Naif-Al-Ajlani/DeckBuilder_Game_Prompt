@@ -1,0 +1,39 @@
+{
+  "encounters": [
+    {
+      "id": "intake-single-petitioner",
+      "name": "A Petitioner",
+      "act": 1,
+      "kind": "normal",
+      "enemies": ["petitioner"]
+    },
+    {
+      "id": "intake-two-petitioners",
+      "name": "Two Petitioners",
+      "act": 1,
+      "kind": "normal",
+      "enemies": ["petitioner", "petitioner"]
+    },
+    {
+      "id": "intake-process-server",
+      "name": "A Process Server",
+      "act": 1,
+      "kind": "normal",
+      "enemies": ["process-server"]
+    },
+    {
+      "id": "intake-server-and-petitioner",
+      "name": "Service of Process",
+      "act": 1,
+      "kind": "normal",
+      "enemies": ["process-server", "petitioner"]
+    },
+    {
+      "id": "intake-lien-holder",
+      "name": "The Lien Holder",
+      "act": 1,
+      "kind": "normal",
+      "enemies": ["lien-holder"]
+    }
+  ]
+}

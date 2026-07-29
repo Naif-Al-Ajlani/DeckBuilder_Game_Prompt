@@ -1,0 +1,25 @@
+{
+  "characters": [
+    {
+      "id": "auditor",
+      "name": "The Auditor",
+      "description": "Collects on debts the dead still owe. Opens with pressure and a habit of overreaching.",
+      "maxHp": 70,
+      "energyPerTurn": 3,
+      "cardsPerTurn": 5,
+      "handLimit": 10,
+      "startingDeck": [
+        "levy",
+        "levy",
+        "levy",
+        "levy",
+        "levy",
+        "continuance",
+        "continuance",
+        "continuance",
+        "continuance",
+        "overreach"
+      ]
+    }
+  ]
+}

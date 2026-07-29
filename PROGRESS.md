@@ -2,103 +2,183 @@
 
 Handoff notes. Assume whoever reads this has no memory of the project.
 
-**Current milestone: M0 — foundation. Complete, awaiting gate verification on a phone.**
+**Current milestone: M1 — combat core, no UI. Complete, awaiting gate sign-off.**
+
+The theme is chosen: **Arrears**. You are an auditor in a purgatorial civil
+service, collecting on debts the dead still owe. Naming authority is
+[`THEME.md`](./THEME.md) — read it before naming anything.
 
 ---
 
-## How to verify M0
+## How to verify M1
 
-On the machine with the repo:
+M1's gate is the test suite, not the phone. The brief asks for 60 or more
+passing tests including at least three full scripted fights that assert exact
+end state.
 
 ```bash
 npm install
-npm run typecheck   # tsc --noEmit, strict
-npm run lint        # import boundary + no-Math.random
-npm run validate    # every file in /content against its schema
-npm test            # 97 tests
-npx expo start      # then scan the QR code with Expo Go
+npm run check                              # typecheck + lint + validate + test
+npx vitest run --reporter=verbose core/fights.test.ts   # the scripted fights
 ```
 
-On the phone, the boot screen is a self-check, not a game. Four things to tap:
+**259 tests pass. 0 fail. 0 skipped.**
 
-1. **Self check panel** — five rows, all green ticks. "Content: 2 cards validated at import" proves /content parsed through the schema at launch.
-2. **Determinism panel** — press **Re-shuffle same seed** several times. The chip order must not change, ever. That is the whole replay/save guarantee made visible. Press **New seed** and the order changes.
-3. **Cards, with no art** — two cards drawn with typography, a solid accent, and a border. This is the v1 art direction. If these are hard to read on your phone, say so now, because everything else is built on top of them.
-4. **Drag test** — drag the yellow card. It should track your finger with no lag, tilt slightly, and spring back on release. This is the gesture and animation path M3's drag-to-play needs, proven before the combat UI is written.
+There are four scripted fights, not three. Each plays a complete case to a
+decision and asserts the exact end state, with every number worked out by hand
+in a comment above the test — so a failure tells you which rule moved, not just
+that a number changed.
+
+| Fight | What it pins down |
+|---|---|
+| 1 — a clean win | Victory on turn 2, Auditor on exactly 43 Standing, all 10 cards accounted for across the piles |
+| 2 — a loss on schedule | Defeat on turn 2, Auditor on exactly 0, Brute on exactly 70, turn counter does not tick past the death |
+| 3 — statuses, the queue, and the whole vocabulary | Three turns, all six keywords, all five statuses. Authority applies before Liable; Interest bites through Stay; debuffs decay exactly one stack per turn; the reshuffle deals 9 cards, not 10, because the power was expunged |
+| 4 — two enemies, one dies early | A dead enemy does not act, does not keep a telegraph, and the survivor still hits |
+
+The fixtures behind them pin every random input — single-value Standing ranges,
+single-action enemies, and a character that draws its whole deck each turn — so
+none of it rests on a lucky seed. Real content is covered separately by
+`core/content-fights.test.ts`, which plays every act 1 encounter across ten
+seeds.
+
+If you also want to see it on the phone: `npx expo start`. The screen is a
+**developer readout, not the game** — M1 has no combat UI by design. It shows
+content counts, the opening telegraph for a Lien Holder case, and the log of a
+complete headless fight. "New seed" replays a different case.
 
 ---
 
 ## What is done
 
-- **Repo and toolchain.** Expo SDK 57 (React Native 0.86, React 19.2.3), TypeScript 6 in strict mode plus `noUncheckedIndexedAccess`, expo-router 57, Zustand, Reanimated 4, gesture-handler, expo-sqlite. Everything runs in Expo Go — no custom dev build needed, as required through M6.
-- **Four-directory skeleton** with the boundaries enforced, not just documented:
-  - `/core` — pure TypeScript, runs in Node
-  - `/content` — JSON data
-  - `/sim` — headless harness, imports /core only
-  - `/app` — React Native UI
-- **The purity rule, enforced twice.** ESLint `no-restricted-imports` fails the build if anything in `/core` or `/sim` imports react, react-native, expo, zustand, or anything from `/app`. `Math.random` is banned in both via `no-restricted-properties`, and `/core` additionally may not read the clock. On top of that, `tests/architecture.test.ts` scans the source directly, so the guard survives an `eslint-disable` and a skipped lint run. Both layers were confirmed to fail on a deliberately planted violation.
-- **Seeded PRNG** (`core/rng.ts`). mulberry32. The entire generator state is one uint32 that lives in game state, so a save is just JSON. Pure functions — every draw returns the value and the next state, nothing advances in place. Includes `shuffle`, `pickWeighted`, `sampleWithoutReplacement`, and a string-to-seed hash for daily runs. `nextInt` uses rejection sampling rather than modulo, so card reward slots are not biased.
-- **Content pipeline.** Zod schemas in `core/content/schema.ts`, strict (an unknown field is an error, not something ignored). `npm run validate` walks every JSON file in `/content`, checks the schema, runs cross-field consistency checks, reports **every** problem at once with file and field, and exits non-zero. Confirmed to catch: negative amounts, unknown effect keywords, duplicate ids, an attack that deals no damage, a card that asks for a target it never uses, and a content file not wired into the bundle.
-- **Keyword vocabulary cap.** 5 of 25 used. Enforced by both a test and the validator.
-- **Entitlements interface** (`app/services/entitlements.ts`) with a dev toggle, behind a React context so M7 swaps one line. A test asserts `/core` never mentions money.
-- **CI** — `.github/workflows/ci.yml` runs typecheck, lint, validate, and test on every push.
+### M1 — the combat core
+
+- **`applyIntent(state, intent, db) => state`** is the only way state changes.
+  Immutable, no I/O. Three intents: `startCombat`, `playCard`, `endTurn`.
+- **The effect queue.** Playing a card pushes effects; the queue resolves them
+  one at a time through an interception point where statuses adjust numbers
+  today and relics and enemy passives will hook in at M4 with no card rewritten.
+  Follow-up effects jump the queue so a reaction lands next to its cause.
+  Nothing resolves after the case is decided. A resolution budget of 2000 steps
+  turns a runaway effect loop into a thrown error rather than a hung sim.
+- **Turn structure.** Player turn: Stay clears, Interest bites, Hours refill,
+  draw. Enemy turn: per enemy, Stay clears, Interest bites, it takes its
+  telegraphed action, debuffs decay, it picks its next intent.
+- **Piles.** Docket, hand, filed, expunged. The docket reshuffles from the filed
+  pile when it empties. Running out of cards is a legal state, not an error.
+  Powers go to expunged, so they do not come back around.
+- **Statuses.** Authority, Diligence, Liable, Discredited, Interest. The damage
+  formula is in one place with a fixed, tested order: base, then Authority, then
+  the attacker's Discredited, then the defender's Liable, flooring between the
+  multipliers.
+- **Enemy intents.** Chosen at the start of a case and again the instant an
+  enemy finishes acting, so an intent is never hidden. Seeded weighted roll with
+  a `maxInARow` cap. A scripted `firstAction` makes the opening turn designed
+  rather than rolled.
+- **The telegraph is computed live**, not stored. Weakening an enemy updates the
+  number it is showing immediately. A telegraph that goes stale is worse than no
+  telegraph.
+- **Content**: 10 cards, 3 enemies, 5 encounters, 1 character. 6 of the 25
+  keyword slots used.
+
+### Still standing from M0
+
+Seeded PRNG, the four-directory skeleton, the import boundary enforced by both
+ESLint and a source scan, the content validator, the entitlements interface,
+CI. See the M0 section of the build log in `DECKBUILDER_BUILD_PROMPT.md`.
 
 ## Test count
 
-97 passing, 0 failing, 0 skipped.
+259 passing, 0 failing, 0 skipped.
 
 | File | Tests | Covers |
 |---|---|---|
-| `core/rng.test.ts` | 30 | determinism, save round-trip mid-sequence, uniformity, shuffle fairness |
-| `core/content/schema.test.ts` | 21 | schema strictness, consistency checks, database errors |
+| `core/combat.test.ts` | 57 | turn structure, piles, energy, targeting, victory, intents, telegraphs |
+| `tests/architecture.test.ts` | 55 | purity rule, determinism scan, routing, the scanner itself |
+| `core/content/schema.test.ts` | 33 | schema strictness, consistency checks, bundled content |
+| `core/fights.test.ts` | 32 | four scripted fights, determinism, applyIntent purity |
+| `core/rng.test.ts` | 30 | determinism, save round-trip, uniformity, shuffle fairness |
+| `core/statuses.test.ts` | 19 | the damage formula and its ordering |
+| `core/content-fights.test.ts` | 18 | every act 1 encounter, 10 seeds, no hang or bad state |
 | `sim/stats.test.ts` | 15 | summary stats, tally ordering, histograms |
-| `tests/architecture.test.ts` | 31 | purity rule, determinism scan, routing, the scanner itself |
 
 ## What is stubbed
 
-- **`/sim` has statistics helpers only** (`summarize`, `tally`, `histogram`). There is no runner yet — that is M2. The helpers are there so `/sim` is a real directory the boundary tests can check, and because they are the least speculative part of M2.
-- **Two placeholder cards**, `strike` and `defend`. Deliberately generic; they get renamed once the setting is chosen. The keyword vocabulary has the five effects those two cards need and nothing more.
-- **The boot screen is not a game.** It is a self-check. M3 replaces it.
+- **`/sim` still has statistics helpers only.** No runner — that is M2.
+- **No relics, no map, no run structure, no shop, no rest.** All M4.
+- **No upgrade path in play.** Cards carry an `upgraded` flag and every card has
+  an upgrade face, but nothing upgrades one yet; that is the campfire in M4.
+- **No save/load to disk.** State is serializable and the round trip is tested,
+  but expo-sqlite is not wired up. M4.
+- **The phone screen is a readout, not a game.** M3.
 
 ## What is broken
 
 Nothing. No failing or skipped tests.
 
-One cosmetic note: `npx expo start` prints `An unknown error occurred while installing React Native DevTools` in a root Docker container. That is the container refusing to run Electron as root. It does not affect the phone or the bundle.
+One bug was found and fixed during M1: a dead enemy kept its stale
+`intentActionId`, so the state said a corpse was still telegraphing. Found by
+scripted fight 4, fixed in `checkDeath`.
 
 ---
 
 ## Decisions I made without asking
 
-Tuning numbers and mechanical details, per the brief. Flag any you disagree with.
+Tuning numbers and mechanical detail, per the brief. Flag any you disagree with.
 
-- **Routes live in `app/routes`, not `app/`.** This one is worth reading. expo-router turns *every* `.ts`/`.tsx` file under its root into a route — there is no underscore or private-folder escape hatch. With the UI in `/app` as the brief specifies, `app/ui/theme.ts` and `app/services/entitlements.ts` would have been published as screens and appeared in the sitemap. Fixed with `expo.extra.router.root: "./app/routes"` in `app.json`, which is a supported first-class config, not a hack. The four-directory structure is unchanged. A test asserts routes stay confined there and that every route has a default export.
-- **No TypeScript path aliases.** I set up `@core/*` etc., then removed them. TypeScript 6 deprecates `baseUrl`, and the aliases would have to be kept in sync across Metro, Vitest, tsx, and tsc — four places for the build to break on a phone, for cosmetic benefit at the current nesting depth. All cross-directory imports are relative. Revisit if `/app` gets deep.
-- **Zod for content schemas.** Pure, deterministic, runs in Node, gives field-level error messages for free. It is a dependency of `/core`, which the purity rule permits — that rule bans UI and platform, not all packages.
-- **Content validates at import time**, so a content mistake crashes the app on launch in development instead of producing a card that silently does nothing on turn nine.
-- **Dark theme by default.** This is a phone game played at night. Contrast gets a real pass in M6.
-- **One RNG stream**, as the brief specifies. Split streams (separate generators for shuffles, map generation, and rewards) would make replays more robust to inserting an effect mid-run, and would remove a class of reroll exploit. The primitives are written so this is an additive change later, not a rewrite. Noting it rather than acting on it.
-- **`strict` plus `noUncheckedIndexedAccess`.** Slightly more friction now; it is the setting that catches off-by-one errors in pile and hand indexing, which is exactly the bug class this genre generates.
+- **The Auditor**: 70 Standing, 3 Hours a turn, draws 5, hand limit 10. Starting
+  deck is 5 Levy, 4 Continuance, 1 Overreach. All in
+  `content/characters/auditor.json`, not in code.
+- **Damage order**: base, +Authority, then Discredited (×0.75), then Liable
+  (×1.5), flooring between each. The order is load-bearing and asserted — the
+  other order gives different numbers.
+- **Interest** ticks at the start of the owner's turn and ignores Stay, then
+  loses one stack. **Liable** and **Discredited** lose a stack at the end of the
+  owner's turn. **Authority** and **Diligence** never decay.
+- **Powers go to the expunged pile.** Simplest thing that keeps the card counts
+  honest; the player sees them as spent for the case.
+- **Multi-hit attacks emit one effect per hit**, so Stay is chewed through a hit
+  at a time and each hit is intercepted separately. This is what makes
+  Distraint different from a single 8-damage hit against a blocker.
+- **`startCombat` carries the deck and the character id** rather than reading a
+  character's starting deck, because the deck evolves across a run in M4.
+- **Enemy Standing is rolled from a range** at the start of a case, so repeat
+  encounters are not identical.
+- **No X-cost cards in v1.** Decided while writing the schema; the cost field is
+  a plain non-negative integer.
+- **`applyIntent` clones once and mutates the clone.** Nested spreads for a
+  state this shape would be unreadable and easy to get subtly wrong. From the
+  outside the function is pure, and three tests assert the input is untouched,
+  that no objects are shared with the output, and that an earlier state is still
+  playable — which is a stronger guarantee than `readonly`, since that is erased
+  at runtime.
+
+## Decisions I still owe you
+
+Nothing blocking. One thing worth flagging for M5:
+
+- The content-fight smoke test shows a dumb bot beating a single Petitioner
+  most of the time with the starter deck. That is intentional for the opening
+  encounter, but it means act 1's difficulty curve is currently unmeasured. M2's
+  harness is what turns that from a guess into a number.
 
 ---
 
-## Decision I need from you
+## What is next (M2 — simulation harness)
 
-**Pick a theme and setting.** Nothing gets named until you do — cards, statuses, enemies, and the app itself are all placeholders right now. Three options, in the M0 message. Reply with A, B, or C, or tell me none of them land and I will write three more.
+A headless runner that plays complete fights, and eventually complete runs,
+driven by pluggable bot policies. Two to ship: a random policy, and a greedy
+policy that plays the highest-damage affordable card. Output win rate, average
+turns per fight, damage-taken distribution, and card play frequency.
 
-The choice is not cosmetic. With no art in v1, the theme is carried entirely by vocabulary — card names, status names, enemy names — so it directly determines how legible and distinctive the game reads.
+Gate: 10,000 runs execute without a crash, without an infinite loop, and print a
+readable report.
 
----
+The pieces M2 needs already exist: `playableCards` lists legal plays,
+`RESOLUTION_BUDGET` turns an effect loop into an error instead of a hang, and
+`sim/stats.ts` has the aggregations the report needs.
 
-## What is next (M1 — combat core, no UI)
+**The brief is explicit that this is the milestone people skip and that skipping
+it is why AI-written deckbuilders play badly. I am not skipping it.**
 
-Turn structure, energy, draw/discard/exhaust piles, block, HP, the effect resolution queue, status effects, enemy intent selection, targeting, death and victory. Ten cards, three enemies.
-
-The two pieces to get right, because retrofitting either means rewriting every card:
-
-1. **`applyIntent(state, intent) -> state`** as the single mutation path. Immutable, no I/O.
-2. **Effects push onto a resolution queue** rather than mutating directly, so relics, statuses, and enemy passives can intercept each effect as it resolves.
-
-Gate: 60+ passing tests including at least three full scripted fights asserting exact end state.
-
-**M1 does not start until you pick a theme and say continue.**
+M2 does not start until you say continue.

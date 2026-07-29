@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   cardSchema,
   checkCardConsistency,
+  checkEnemyConsistency,
   KEYWORD_EFFECTS,
   KEYWORD_EFFECT_LIMIT,
   type Card,
 } from './schema';
-import { buildContentDatabase, ContentError, requireCard } from './database';
+import { buildContentDatabase, ContentError, requireCard, requireCharacter } from './database';
 import { CONTENT } from '../../content';
 
 /** A minimal valid card, spread over in tests that want one field wrong. */
@@ -173,17 +174,122 @@ describe('buildContentDatabase', () => {
   });
 });
 
-describe('bundled content', () => {
+describe('bundled Arrears content', () => {
   it('loads and validates at import time', () => {
     expect(CONTENT.cardList.length).toBeGreaterThan(0);
+    expect(CONTENT.enemyList.length).toBeGreaterThan(0);
+    expect(CONTENT.encounterList.length).toBeGreaterThan(0);
+    expect(CONTENT.characterList.length).toBeGreaterThan(0);
   });
 
-  it('has the starter cards the game needs to deal an opening hand', () => {
-    expect(requireCard(CONTENT, 'strike').type).toBe('attack');
-    expect(requireCard(CONTENT, 'defend').type).toBe('skill');
+  it('ships the ten cards M1 needs', () => {
+    expect(CONTENT.cardList).toHaveLength(10);
+  });
+
+  it('has the starter cards the Auditor opens with', () => {
+    expect(requireCard(CONTENT, 'levy').type).toBe('attack');
+    expect(requireCard(CONTENT, 'continuance').type).toBe('skill');
+  });
+
+  it('gives the Auditor a legal starting deck', () => {
+    const auditor = requireCharacter(CONTENT, 'auditor');
+    expect(auditor.startingDeck).toHaveLength(10);
+    for (const cardId of auditor.startingDeck) {
+      expect(CONTENT.cards.has(cardId)).toBe(true);
+    }
+  });
+
+  it('ships three enemies for M1', () => {
+    expect(CONTENT.enemyList).toHaveLength(3);
+  });
+
+  it('gives every enemy at least one action and a telegraph kind', () => {
+    for (const enemy of CONTENT.enemyList) {
+      expect(enemy.actions.length).toBeGreaterThan(0);
+      for (const action of enemy.actions) {
+        expect(['attack', 'defend', 'debuff', 'buff']).toContain(action.kind);
+      }
+    }
+  });
+
+  it('only builds encounters out of enemies that exist', () => {
+    for (const encounter of CONTENT.encounterList) {
+      for (const enemyId of encounter.enemies) {
+        expect(CONTENT.enemies.has(enemyId)).toBe(true);
+      }
+    }
+  });
+
+  it('writes card text that fits on a phone', () => {
+    for (const card of CONTENT.cardList) {
+      expect(card.text.length).toBeLessThanOrEqual(160);
+      expect(card.name.length).toBeLessThanOrEqual(24);
+    }
+  });
+
+  it('gives every card a distinct upgrade', () => {
+    for (const card of CONTENT.cardList) {
+      expect(card.upgrade.text).not.toBe(card.text);
+    }
   });
 
   it('throws a named error for a card that does not exist', () => {
     expect(() => requireCard(CONTENT, 'no-such-card')).toThrow(/no-such-card/);
+  });
+});
+
+describe('enemy consistency checks', () => {
+  const baseEnemy = {
+    id: 'test-enemy',
+    name: 'Test Enemy',
+    tier: 'normal' as const,
+    hp: [10, 20] as [number, number],
+    silhouette: 'slab' as const,
+    color: '#FFFFFF',
+    actions: [
+      {
+        id: 'hit',
+        name: 'Hit',
+        kind: 'attack' as const,
+        weight: 1,
+        effects: [{ kind: 'damage' as const, amount: 5, target: 'target' as const, times: 1 }],
+      },
+    ],
+  };
+
+  it('passes a coherent enemy', () => {
+    expect(checkEnemyConsistency(baseEnemy)).toEqual([]);
+  });
+
+  it('catches an inverted Standing range', () => {
+    expect(checkEnemyConsistency({ ...baseEnemy, hp: [30, 10] }).join(' ')).toMatch(/inverted/);
+  });
+
+  it('catches an attack that deals no damage', () => {
+    const enemy = {
+      ...baseEnemy,
+      actions: [
+        {
+          ...baseEnemy.actions[0]!,
+          effects: [{ kind: 'block' as const, amount: 5, target: 'self' as const }],
+        },
+      ],
+    };
+    expect(checkEnemyConsistency(enemy).join(' ')).toMatch(/telegraphs an attack but deals no/);
+  });
+
+  it('catches an action that lies about what it will do', () => {
+    // Damage behind a shield icon breaks the one promise the genre makes.
+    const enemy = {
+      ...baseEnemy,
+      actions: [{ ...baseEnemy.actions[0]!, kind: 'defend' as const }],
+    };
+    expect(checkEnemyConsistency(enemy).join(' ')).toMatch(/deals damage but telegraphs "defend"/);
+  });
+
+  it('catches a firstAction that does not exist', () => {
+    expect(checkEnemyConsistency({ ...baseEnemy, firstAction: 'nope' }).join(' ')).toMatch(
+      /is not one of its actions/,
+    );
   });
 });

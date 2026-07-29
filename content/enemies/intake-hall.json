@@ -1,0 +1,101 @@
+{
+  "enemies": [
+    {
+      "id": "petitioner",
+      "name": "Petitioner",
+      "tier": "normal",
+      "hp": [20, 24],
+      "silhouette": "spire",
+      "color": "#8C7BB0",
+      "firstAction": "plead",
+      "actions": [
+        {
+          "id": "plead",
+          "name": "Plead",
+          "kind": "attack",
+          "weight": 60,
+          "maxInARow": 2,
+          "effects": [{ "kind": "damage", "amount": 6 }]
+        },
+        {
+          "id": "stall",
+          "name": "Stall",
+          "kind": "defend",
+          "weight": 40,
+          "maxInARow": 1,
+          "effects": [{ "kind": "block", "amount": 6 }]
+        }
+      ]
+    },
+    {
+      "id": "process-server",
+      "name": "Process Server",
+      "tier": "normal",
+      "hp": [28, 32],
+      "silhouette": "slab",
+      "color": "#B08A5A",
+      "firstAction": "serve",
+      "actions": [
+        {
+          "id": "serve",
+          "name": "Serve",
+          "kind": "attack",
+          "weight": 50,
+          "maxInARow": 2,
+          "effects": [{ "kind": "damage", "amount": 9 }]
+        },
+        {
+          "id": "double-serve",
+          "name": "Double Serve",
+          "kind": "attack",
+          "weight": 30,
+          "maxInARow": 1,
+          "effects": [{ "kind": "damage", "amount": 4, "times": 2 }]
+        },
+        {
+          "id": "intimidate",
+          "name": "Intimidate",
+          "kind": "debuff",
+          "weight": 20,
+          "maxInARow": 1,
+          "effects": [{ "kind": "applyStatus", "status": "discredited", "amount": 2 }]
+        }
+      ]
+    },
+    {
+      "id": "lien-holder",
+      "name": "Lien Holder",
+      "tier": "normal",
+      "hp": [40, 46],
+      "silhouette": "ledger",
+      "color": "#5A8AB0",
+      "firstAction": "encumber",
+      "actions": [
+        {
+          "id": "attach",
+          "name": "Attach",
+          "kind": "attack",
+          "weight": 45,
+          "maxInARow": 2,
+          "effects": [{ "kind": "damage", "amount": 11 }]
+        },
+        {
+          "id": "encumber",
+          "name": "Encumber",
+          "kind": "debuff",
+          "weight": 30,
+          "maxInARow": 1,
+          "effects": [{ "kind": "applyStatus", "status": "liable", "amount": 2 }]
+        },
+        {
+          "id": "compound",
+          "name": "Compound",
+          "kind": "debuff",
+          "weight": 25,
+          "maxInARow": 1,
+          "effects": [{ "kind": "applyStatus", "status": "interest", "amount": 3 }]
+        }
+      ]
+    }
+  ]
+}

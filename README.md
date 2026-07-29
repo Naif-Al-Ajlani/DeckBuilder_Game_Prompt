@@ -1,9 +1,14 @@
-# Deckbuilder
+# Arrears
 
-Working title. A single-player roguelike deckbuilder for iOS and Android.
+A single-player roguelike deckbuilder for iOS and Android.
 
-The full spec is in [`DECKBUILDER_BUILD_PROMPT.md`](./DECKBUILDER_BUILD_PROMPT.md).
-Current state, decisions, and what to verify next are in [`PROGRESS.md`](./PROGRESS.md).
+You are an auditor in a purgatorial civil service, collecting on the debts the
+dead still owe. You descend through three tiers of an endless bureaucracy,
+closing cases. The dead do not want to pay.
+
+- [`DECKBUILDER_BUILD_PROMPT.md`](./DECKBUILDER_BUILD_PROMPT.md) — the spec, and a build log per milestone.
+- [`PROGRESS.md`](./PROGRESS.md) — current state, decisions, and what to verify next.
+- [`THEME.md`](./THEME.md) — the naming authority. Read it before naming anything.
 
 ## Running it
 
@@ -44,7 +49,18 @@ Three rules hold it together:
   `Math.random` is banned in `/core` and `/sim`. The same seed and the same
   intents produce a byte-identical run.
 - **Content is data.** Card behavior is composed from a capped vocabulary of
-  keyword effects. There is no card whose behavior lives in a React component.
+  keyword effects (6 of 25 used). There is no card whose behavior lives in a
+  React component.
+
+Game state changes exactly one way:
+
+```ts
+applyIntent(state: GameState, intent: Intent, db: ContentDatabase): GameState
+```
+
+Immutable, no I/O. Playing a card does not subtract Standing — it pushes effects
+onto a resolution queue, and each effect passes an interception point on its way
+out, which is where statuses adjust numbers today and relics will hook in later.
 
 Routes live in `app/routes`. expo-router treats every `.ts`/`.tsx` file under its
 root as a route, so the router root is set to that subdirectory in `app.json`,
