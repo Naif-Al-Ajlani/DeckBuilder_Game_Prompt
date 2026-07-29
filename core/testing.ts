@@ -234,6 +234,24 @@ const TEST_ENEMIES = [
       },
     ],
   },
+  {
+    /**
+     * The only fixture with real variance: a Standing range and two actions
+     * that genuinely roll. Everything else is pinned, which is what the
+     * scripted fights need — but it means nothing else can prove the seed
+     * changes a fight.
+     */
+    id: 't-varied',
+    name: 'Varied',
+    tier: 'normal',
+    hp: [20, 40],
+    silhouette: 'swarm',
+    color: '#888888',
+    actions: [
+      { id: 'jab', name: 'Jab', kind: 'attack', weight: 50, effects: [{ kind: 'damage', amount: 4 }] },
+      { id: 'slam', name: 'Slam', kind: 'attack', weight: 50, effects: [{ kind: 'damage', amount: 9 }] },
+    ],
+  },
 ];
 
 const TEST_ENCOUNTERS = [
@@ -248,6 +266,7 @@ const TEST_ENCOUNTERS = [
     kind: 'normal',
     enemies: ['t-alternator'],
   },
+  { id: 't-varied-solo', name: 'Solo Varied', act: 1, kind: 'normal', enemies: ['t-varied'] },
 ];
 
 const TEST_CHARACTERS = [

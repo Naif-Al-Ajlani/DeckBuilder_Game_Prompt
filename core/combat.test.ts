@@ -3,7 +3,7 @@ import { applyIntent, createGameState } from './intents';
 import { faceOf, playableCards } from './combat';
 import { describeIntent, chooseAction } from './enemyAi';
 import { requireCard, requireEnemy } from './content/database';
-import { EffectLoopError } from './effects';
+import { EffectLoopError, LOG_LIMIT } from './effects';
 import { IllegalIntentError, PLAYER_ID } from './types';
 import { SCRIPTED_DECK, testDb } from './testing';
 import type { CombatState, GameState, Intent } from './types';
@@ -519,5 +519,83 @@ describe('illegal intents', () => {
   it('refuses to end a turn with no case in progress', () => {
     const intent: Intent = { type: 'endTurn' };
     expect(() => applyIntent(createGameState(1), intent, db)).toThrow(/no case in progress/);
+  });
+});
+
+describe('the log', () => {
+  it('is capped, so a long case cannot grow state without bound', () => {
+    // The log is deep-cloned on every intent. Unbounded, a long fight makes
+    // each successive intent more expensive.
+    let state = start('t-auditor', 't-brute-solo');
+    for (let turn = 0; turn < 60 && combatOf(state).phase === 'player'; turn += 1) {
+      state = endTurn(state);
+    }
+    expect(combatOf(state).log.length).toBeLessThanOrEqual(LOG_LIMIT);
+  });
+
+  it('keeps the most recent entries, not the oldest', () => {
+    let state = start('t-auditor', 't-brute-solo');
+    for (let turn = 0; turn < 60 && combatOf(state).phase === 'player'; turn += 1) {
+      state = endTurn(state);
+    }
+    const log = combatOf(state).log;
+    if (log.length === LOG_LIMIT) {
+      // The opening line is the first thing dropped.
+      expect(log[0]?.kind).not.toBe('combatStart');
+    }
+    expect(log.at(-1)).toBeDefined();
+  });
+});
+
+describe('starting Standing', () => {
+  it('defaults to full', () => {
+    expect(combatOf(start('t-auditor', 't-solo')).player.hp).toBe(50);
+  });
+
+  it('carries a lower value in, for the next case of a run', () => {
+    const state = applyIntent(
+      createGameState(1),
+      {
+        type: 'startCombat',
+        encounterId: 't-solo',
+        characterId: 't-auditor',
+        deck: ['t-strike', 't-strike', 't-strike'],
+        startingHp: 17,
+      },
+      db,
+    );
+    expect(combatOf(state).player.hp).toBe(17);
+    expect(combatOf(state).player.maxHp).toBe(50);
+  });
+
+  it('never exceeds the character maximum', () => {
+    const state = applyIntent(
+      createGameState(1),
+      {
+        type: 'startCombat',
+        encounterId: 't-solo',
+        characterId: 't-auditor',
+        deck: ['t-strike'],
+        startingHp: 999,
+      },
+      db,
+    );
+    expect(combatOf(state).player.hp).toBe(50);
+  });
+
+  it('never starts a case already dead', () => {
+    const state = applyIntent(
+      createGameState(1),
+      {
+        type: 'startCombat',
+        encounterId: 't-solo',
+        characterId: 't-auditor',
+        deck: ['t-strike'],
+        startingHp: 0,
+      },
+      db,
+    );
+    expect(combatOf(state).player.hp).toBe(1);
+    expect(combatOf(state).phase).toBe('player');
   });
 });
