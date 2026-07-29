@@ -32,3 +32,8 @@ jobs:
 
       - name: Test
         run: npm test
+
+      # Catches a broken CLI, which the unit tests cannot see. The full
+      # 10,000-run gate is `npm run sim`; this is the fast version.
+      - name: Simulation smoke test
+        run: npm run sim -- --runs 500 --deck full

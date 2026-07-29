@@ -238,3 +238,50 @@ claimed a corpse was still telegraphing. Caught by scripted fight 4.
 **M1 has no combat UI, by design.** The phone screen is a developer readout of
 the engine — content counts, an opening telegraph, and the log of a complete
 headless fight. M3 replaces it.
+
+## M2 — simulation harness (complete, awaiting gate sign-off)
+
+**Gate met: 10,000 cases in 2.7s, and 50,000 cases in gauntlet mode in 9.1s. No
+crashes, no infinite loops, no illegal intents, on either policy.** `npm test`
+is 322 tests and includes a 2,000-case version that runs in CI, alongside a
+500-case CLI smoke test.
+
+**Built:** a `Policy` interface with the two bots the brief specifies (random
+and greedy); `runFight` for one complete case and `runGauntlet` for several with
+Standing carrying over; and a report covering win rate, turns per case, the
+damage-taken distribution, and card play frequency. `npm run sim` drives it all.
+
+**The headline finding, for M5:** the greedy bot clears the five-case act 1
+gauntlet **99.1%** of the time, against the brief's 15–25% target for a full
+run. The random bot clears **2.0%** — but wins 90–100% of *individual* cases.
+So almost nothing is decided inside a single case; attrition across several is
+the only real pressure. Three cards are near-unplayed by the greedy bot
+(`standing-order`, `notice-of-default`, `discredit`), which is partly a balance
+signal and partly a known blind spot: a greedy bot cannot value setup, because
+setup pays off on a turn it never looks at. M5 wants a lookahead policy before
+those three are judged.
+
+Nothing has been tuned. Tuning now would mean tuning against five encounters
+with no elites, no boss, no relics and no rewards — the wrong game.
+
+**Decisions worth recording:**
+
+- **A policy has its own generator**, seeded from the run seed but never drawn
+  from the game's. Otherwise a random bot's coin flips shift every shuffle
+  downstream, and one seed produces a different *game* depending on who is
+  playing it. This is what makes bot-vs-bot comparison on a fixed seed valid,
+  and there is a test for it.
+- **The greedy bot falls back** to the best Stay, then to any play, when no
+  affordable card deals damage. Read literally the brief's greedy bot never
+  blocks, which would make its win rate a measure of deck damage alone.
+- **`--deck full`** stands in for a mid-run deck, because card rewards are M4
+  and the 10-card starter holds only three distinct cards.
+
+**Two engine changes M2 forced:**
+
+- **The log is now actually capped.** `core/types.ts` had claimed it was capped
+  since M1 and it was not. The log is deep-cloned on every intent, so leaving it
+  unbounded makes a long case quadratic — invisible in one fight, very visible
+  across 50,000.
+- **`startCombat` accepts `startingHp`** so Standing carries between cases,
+  which M4's run structure needs regardless.

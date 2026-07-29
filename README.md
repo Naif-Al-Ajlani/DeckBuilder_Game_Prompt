@@ -29,6 +29,19 @@ npm test            # vitest
 npm run check       # all four
 ```
 
+## Simulation
+
+```bash
+npm run sim                                             # 10,000 cases, greedy
+npm run sim -- --mode gauntlet --runs 10000 --deck full # five cases back to back
+npm run sim -- --policy random --encounter intake-lien-holder
+npm run sim -- --help
+```
+
+Reports win rate, turns per case, the damage-taken distribution, and card play
+frequency. Every sweep prints its seed and every case carries the seed it was
+played with, so any row in a report can be replayed exactly.
+
 ## Layout
 
 The directory boundaries are the architecture, not a filing convention.
